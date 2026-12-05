@@ -12,31 +12,45 @@ if (!slug || !/^[a-z0-9][a-z0-9-]*$/.test(slug)) {
 const official = parsed.flags.has('official')
 const out = path.resolve(parsed.values.out ?? path.join(process.cwd(), `pet-${slug}`))
 const packageName = official ? `@piharness/pet-${slug}` : `@example/pet-${slug}`
+const author = parsed.values.author ?? 'wangmiao'
 await assertEmpty(out)
 const license = await readFile(path.join(root, 'LICENSE'))
-const clips = ['idle', 'thinking', 'running', 'success']
-for (const clip of clips) {
+const clips = {
+  idle: { 'en-US': 'Idle', 'zh-CN': '待机' },
+  thinking: { 'en-US': 'Thinking', 'zh-CN': '思考' },
+  running: { 'en-US': 'Running', 'zh-CN': '运行' },
+  success: { 'en-US': 'Success', 'zh-CN': '成功' }
+}
+for (const clip of Object.keys(clips)) {
   await mkdir(path.join(out, 'clips', clip), { recursive: true })
   await writeFile(path.join(out, 'clips', clip, `${clip}_001.webp`), MINIMAL_WEBP)
 }
 await writeFile(path.join(out, 'preview.webp'), MINIMAL_WEBP)
 await writeFile(path.join(out, 'LICENSE'), license)
-const clipEntry = (name) => ({ dir: `clips/${name}`, frames: 1, loop: name === 'idle', frameDurationsMs: [80] })
+const clipEntry = (name) => ({
+  dir: `clips/${name}`,
+  frames: 1,
+  loop: name === 'idle',
+  frameDurationsMs: [80],
+  labels: clips[name],
+  group: 'state'
+})
 const manifest = {
   formatVersion: 1,
   id: slug,
   name: parsed.values.name ?? slug,
   nameEn: parsed.values.name ?? slug,
-  author: 'wangmiao',
+  author,
   version: '1.0.0',
   license: 'MIT',
   baseWidth: 64,
   baseHeight: 64,
   fps: 8,
+  recommendedSize: 160,
   preview: 'preview.webp',
   defaultAnimation: 'idle',
   agentStateMapping: { idle: 'idle', thinking: 'thinking', running: 'running', success: 'success' },
-  clips: Object.fromEntries(clips.map((clip) => [clip, clipEntry(clip)]))
+  clips: Object.fromEntries(Object.keys(clips).map((clip) => [clip, clipEntry(clip)]))
 }
 await writeFile(path.join(out, 'pet-pack.json'), `${JSON.stringify(manifest, null, 2)}\n`)
 await writeFile(
@@ -48,12 +62,17 @@ await writeFile(
       private: false,
       description: `Pi-Harness pet pack ${slug}`,
       license: 'MIT',
-      files: ['pet-pack.json', 'preview.webp', 'clips', 'LICENSE', 'README.md'],
+      author: { name: author },
+      files: ['pet-pack.json', 'preview.webp', 'clips', 'LICENSE', 'NOTICE', 'README.md'],
       piHarness: { kind: 'pet', compatible: '>=2.4.0' }
     },
     null,
     2
   )}\n`
+)
+await writeFile(
+  path.join(out, 'NOTICE'),
+  `${manifest.name}\nPublisher: ${author}\nLicense: MIT\n\nList the source and license of every bundled image here.\n`
 )
 await writeFile(
   path.join(out, 'README.md'),

@@ -5,7 +5,14 @@
       "dir": "clips/wave",
       "frames": 1,
       "loop": false,
-      "frameDurationsMs": [80]
+      "frameDurationsMs": [
+        80
+      ],
+      "labels": {
+        "en-US": "Wave",
+        "zh-CN": "挥手"
+      },
+      "group": "play"
     }
   }
 }

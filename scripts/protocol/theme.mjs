@@ -5,6 +5,7 @@ const STYLE_ID = /^[A-Za-z][A-Za-z0-9]*$/
 const SKIN_ID = /^[a-z0-9][a-z0-9-]*$/
 const ASSET = /^(?:[\w][\w.-]*)(?:\/[\w][\w.-]*)*$/
 const CSS_VAR = /^--[a-z0-9-]+$/
+export const THEME_PATTERNS = { PACK_ID, STYLE_ID, SKIN_ID, ASSET, CSS_VAR }
 
 function plain(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value)

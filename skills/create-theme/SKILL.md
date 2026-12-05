@@ -11,7 +11,7 @@ description: Create an independent Pi-Harness theme pack from the skin starter t
 4. Run `node scripts/create-theme.mjs <slug> --out <new-directory>`. Refuse if the directory exists.
 5. Put real wallpaper and portrait files under `assets/` and point `theme-pack.json` at them. Keep paths relative.
 6. Set `accent` to `#rrggbb`. Full color tokens stay in Skin Protocol v1; do not delete `pi-harness-skin.json` to represent them.
-7. Use an existing mascot style id for `variants[].id` only when the theme must drive a built-in Pi-Harness style. Otherwise leave `customTheme` and say that the current app will not apply an unknown style id.
+7. Pass `--style <StyleId>` with a built-in style from `docs/THEME_PACK.md` (default `office`). Pi-Harness shows a theme only when a variant `id` or `skinId` is a built-in style. New styles come only from Pi-Harness releases. Set `frameWidth` and `frameHeight` to the portrait pixel size and keep `startup: false` unless the pack ships startup animation assets.
 8. Run `node scripts/validate-pack.mjs <directory>` and `node scripts/preview-pack.mjs <directory>`.
 9. Run `node scripts/pack-check.mjs <directory> --write --out <output-directory>`.
 10. Report the directory, package name, and whether it is market-eligible. Do not run `npm publish`. An eligible name still needs a reviewed pull request to `wangmiaozero/pi-Harness-packages`.

@@ -10,7 +10,7 @@ Skin Protocol v1 and Theme Pack Protocol v1 stay separate.
 | Images | PNG, JPEG, WebP under 12 MiB | PNG, JPEG, WebP, plus the theme manifest |
 
 ```bash
-node scripts/migrate-skin.mjs <skin-directory> <new-theme-directory>
+node scripts/migrate-skin.mjs <skin-directory> <new-theme-directory> [--style <StyleId>]
 ```
 
 The script validates the skin, copies `preview`, `wallpaper`, and `portrait` when they exist, and writes `@example/theme-<skin-id>`. An empty asset map gets a 1×1 `preview.webp` placeholder. The source manifest is not opened for writing.
@@ -20,4 +20,5 @@ After migration:
 1. Keep importing the original directory when the color tokens must stay active.
 2. Run `node scripts/validate-pack.mjs <new-theme-directory>`.
 3. Replace the placeholder preview before publishing.
-4. A `customTheme` variant passes the manifest check. The current Pi-Harness UI applies a market theme only when the variant id is an existing mascot style.
+4. The variant targets the built-in style given by `--style` (default `office`). Pi-Harness shows a market theme only for a built-in style, and new styles come only with Pi-Harness releases. See `docs/THEME_PACK.md` for the list.
+5. Set `frameWidth` and `frameHeight` to the portrait pixel size. The script writes 1024 × 1536.

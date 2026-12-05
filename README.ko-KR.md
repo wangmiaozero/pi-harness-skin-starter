@@ -11,7 +11,7 @@
   <a href="README.de-DE.md">Deutsch</a>
 </p>
 
-Codex 또는 Pi로 생성한 뒤 [Pi-Harness](https://github.com/wangmiaozero/pi-harness)에 바로 가져올 수 있는 독립형 스킨 프로젝트입니다. Skin Protocol v1 가져오기는 그대로 유지됩니다. Theme / Pet npm 패키지와 마이그레이션은 [README.md](README.md)를 보십시오.
+Codex 또는 Pi로 생성한 뒤 [Pi-Harness](https://github.com/wangmiaozero/pi-harness)에 바로 가져올 수 있는 독립형 스킨 프로젝트입니다.
 
 ## 빠른 시작
 
@@ -103,3 +103,32 @@ assets/
 - 리소스 경로는 상대 경로여야 하며 `..`, 절대 경로 또는 프로젝트 밖을 가리키는 심볼릭 링크를 사용할 수 없습니다.
 - 외부 CSS, JavaScript, SVG, HTML, 글꼴, 네트워크 URL은 지원하지 않습니다.
 - Pi-Harness는 검증된 매니페스트와 비트맵 리소스만 복사하며 스킨 프로젝트의 코드를 실행하지 않습니다.
+
+## 테마 팩과 펫 팩
+
+Skin Protocol v1은 계속 이 저장소 루트에 있습니다. `pi-harness-skin.json`과 `skin.schema.json`은 여전히 **설정 → 테마 → 스킨 가져오기**에서 가져옵니다. Theme Pack Protocol v1은 전체 색상 토큰을 저장할 수 없으므로 테마 팩이 이 가져오기를 대신하지 않습니다.
+
+독립 팩 만들기:
+
+```bash
+node scripts/create-theme.mjs my-theme --out ../my-theme --style office
+node scripts/create-pet.mjs my-pet --out ../my-pet
+node scripts/migrate-skin.mjs . ../theme-my-custom-skin
+```
+
+테마 팩은 Pi-Harness 기본 제공 스타일의 모습만 바꿀 수 있습니다. 새 스타일은 Pi-Harness 릴리스로만 추가됩니다. 스타일 id 목록은 `docs/THEME_PACK.md`에 있습니다.
+
+`migrate-skin.mjs`는 스킨을 읽어 새 디렉터리를 만들 뿐이며 `pi-harness-skin.json`은 바꾸지 않습니다. 생성되는 패키지 이름은 `@example/theme-<id>`입니다. `--official`은 이름을 `@piharness/...`로 바꿀 뿐 공식 마켓에 등록하지 않습니다. 공식 팩은 `wangmiaozero/pi-Harness-packages`에 검토를 거친 pull request로 추가되며 GitHub Release ZIP 파일로 게시됩니다. Market은 `^@piharness/(theme|pet)-[a-z0-9][a-z0-9-]*$`와 완전히 일치하는 이름만 받습니다.
+
+검증하고 패키징하기:
+
+```bash
+node scripts/validate-pack.mjs ../my-theme
+node scripts/pack-check.mjs ../my-theme --write
+```
+
+Market ZIP의 버전은 `x.y.z` 형식이어야 하고, 파일은 최대 40,000개, 파일 하나는 32 MiB 이하이며, `.webp`, `.png`, `.jpg`, `.jpeg`, `.mp4`, `.mp3`, `.json`, `.md`, `.txt` 파일과 `LICENSE`, `NOTICE`, `README.md`만 포함할 수 있습니다. 자세한 내용은 `docs/PUBLISHING.md`를 보십시오.
+
+템플릿은 `templates/theme`와 `templates/pet`, Skills는 `skills/`에 있습니다. 명령과 토큰 제한은 `docs/DEVELOPMENT.md`와 `docs/MIGRATION.md`에 정리되어 있습니다.
+
+`piHarness.partOf`가 없는 패키지는 메인 패키지입니다. 파트 패키지는 이 필드에 메인 패키지 이름을 넣고 `clip-pack.json`을 포함하며 단독으로 설치할 수 있습니다. 예시는 `examples/split-pet`과 `examples/split-pet-part`이고, 규칙은 `docs/PET_PACK.md`에 있습니다.

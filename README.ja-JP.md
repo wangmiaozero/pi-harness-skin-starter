@@ -11,7 +11,7 @@
   <a href="README.de-DE.md">Deutsch</a>
 </p>
 
-Codex または Pi に生成を依頼し、完成後に [Pi-Harness](https://github.com/wangmiaozero/pi-harness) へ直接インポートできる独立したスキンプロジェクトです。Skin Protocol v1 のインポートはそのまま使えます。Theme / Pet の npm パッケージと移行手順は [README.md](README.md) を参照してください。
+Codex または Pi に生成を依頼し、完成後に [Pi-Harness](https://github.com/wangmiaozero/pi-harness) へ直接インポートできる独立したスキンプロジェクトです。
 
 ## クイックスタート
 
@@ -103,3 +103,32 @@ assets/
 - アセットパスは相対パスに限られ、`..`、絶対パス、プロジェクト外を指すシンボリックリンクは使用できません。
 - 外部 CSS、JavaScript、SVG、HTML、フォント、ネットワーク URL は使用できません。
 - Pi-Harness は検証済みのマニフェストとビットマップ画像だけをコピーし、スキンプロジェクト内のコードを実行しません。
+
+## テーマパックとペットパック
+
+Skin Protocol v1 は引き続きこのリポジトリのルートにあります。`pi-harness-skin.json` と `skin.schema.json` は今までどおり **設定 → テーマ → スキンをインポート** から読み込みます。Theme Pack Protocol v1 は完全なカラートークンを保存できないため、テーマパックはこのインポートの代わりにはなりません。
+
+独立したパックを作成します：
+
+```bash
+node scripts/create-theme.mjs my-theme --out ../my-theme --style office
+node scripts/create-pet.mjs my-pet --out ../my-pet
+node scripts/migrate-skin.mjs . ../theme-my-custom-skin
+```
+
+テーマパックが変更できるのは Pi-Harness の組み込みスタイルの見た目だけです。新しいスタイルは Pi-Harness のリリースでのみ追加されます。スタイル id の一覧は `docs/THEME_PACK.md` にあります。
+
+`migrate-skin.mjs` はスキンを読み取って新しいディレクトリを書き出すだけで、`pi-harness-skin.json` は変更しません。生成されるパッケージ名は `@example/theme-<id>` です。`--official` は名前を `@piharness/...` に変えるだけで、公式マーケットには掲載されません。公式パックは `wangmiaozero/pi-Harness-packages` へのレビュー済み pull request で追加され、GitHub Release の ZIP ファイルとして公開されます。Market が受け付けるのは `^@piharness/(theme|pet)-[a-z0-9][a-z0-9-]*$` に完全一致する名前だけです。
+
+検証してパックします：
+
+```bash
+node scripts/validate-pack.mjs ../my-theme
+node scripts/pack-check.mjs ../my-theme --write
+```
+
+Market ZIP のバージョンは `x.y.z` 形式で、ファイル数は最大 40,000、1 ファイルは 32 MiB 以下、含められるのは `.webp`、`.png`、`.jpg`、`.jpeg`、`.mp4`、`.mp3`、`.json`、`.md`、`.txt` ファイルと `LICENSE`、`NOTICE`、`README.md` だけです。詳しくは `docs/PUBLISHING.md` を参照してください。
+
+テンプレートは `templates/theme` と `templates/pet`、Skills は `skills/` にあります。コマンドとトークンの制限は `docs/DEVELOPMENT.md` と `docs/MIGRATION.md` にまとめています。
+
+`piHarness.partOf` のないパッケージはメインパッケージです。パーツパッケージはこのフィールドにメインパッケージ名を設定し、`clip-pack.json` を含み、単独でインストールできます。例は `examples/split-pet` と `examples/split-pet-part`、ルールは `docs/PET_PACK.md` にあります。

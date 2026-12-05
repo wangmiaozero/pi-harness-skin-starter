@@ -9,6 +9,7 @@
   "baseWidth": 64,
   "baseHeight": 64,
   "fps": 8,
+  "recommendedSize": 160,
   "preview": "preview.webp",
   "defaultAnimation": "idle",
   "agentStateMapping": {
@@ -24,7 +25,12 @@
       "loop": true,
       "frameDurationsMs": [
         80
-      ]
+      ],
+      "labels": {
+        "en-US": "Idle",
+        "zh-CN": "待机"
+      },
+      "group": "state"
     },
     "thinking": {
       "dir": "clips/thinking",
@@ -32,7 +38,12 @@
       "loop": false,
       "frameDurationsMs": [
         80
-      ]
+      ],
+      "labels": {
+        "en-US": "Thinking",
+        "zh-CN": "思考"
+      },
+      "group": "state"
     },
     "running": {
       "dir": "clips/running",
@@ -40,7 +51,12 @@
       "loop": false,
       "frameDurationsMs": [
         80
-      ]
+      ],
+      "labels": {
+        "en-US": "Running",
+        "zh-CN": "运行"
+      },
+      "group": "state"
     },
     "success": {
       "dir": "clips/success",
@@ -48,7 +64,12 @@
       "loop": false,
       "frameDurationsMs": [
         80
-      ]
+      ],
+      "labels": {
+        "en-US": "Success",
+        "zh-CN": "成功"
+      },
+      "group": "state"
     }
   }
 }

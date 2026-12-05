@@ -1,19 +1,35 @@
 import { lstat, readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 
+/** Mirrors Pi-Harness src/main/market/limits.ts and src/shared/market/package-name.ts. */
 export const MARKET_PACKAGE_NAME = /^@piharness\/(theme|pet)-[a-z0-9][a-z0-9-]*$/
+export const MARKET_LIMITS = {
+  maxTarballBytes: 650 * 1024 * 1024,
+  maxUnpackedBytes: 750 * 1024 * 1024,
+  maxEntries: 40_000,
+  maxFileBytes: 32 * 1024 * 1024
+}
+export const MARKET_FILE_EXTENSIONS = new Set(['.webp', '.png', '.jpg', '.jpeg', '.mp4', '.mp3', '.json', '.md', '.txt'])
+export const MARKET_BARE_FILES = new Set(['license', 'notice', 'readme.md'])
+export const PACKAGE_VERSION = /^\d+\.\d+\.\d+$/
 const PART_PACKAGE_NAME = /^@(?:piharness|example)\/(?:theme|pet)-[a-z0-9][a-z0-9-]*$/
-const EXTENSIONS = new Set(['.webp', '.png', '.jpg', '.jpeg', '.mp4', '.mp3', '.json', '.md', '.txt'])
-const BARE = new Set(['license', 'notice', 'readme.md'])
+const SKIPPED = new Set(['.preview', 'node_modules', '.git'])
 
-export function marketEligible(name) {
-  return MARKET_PACKAGE_NAME.test(name)
+/** The Market catalog rejects a package, or a partOf/parts reference, outside the @piharness scope. */
+export function marketEligible(pkg) {
+  if (typeof pkg === 'string') return MARKET_PACKAGE_NAME.test(pkg)
+  if (!pkg || typeof pkg.name !== 'string' || !MARKET_PACKAGE_NAME.test(pkg.name)) return false
+  const { parts, partOf } = readHarness(pkg)
+  if (partOf && !MARKET_PACKAGE_NAME.test(partOf)) return false
+  return parts.every((name) => MARKET_PACKAGE_NAME.test(name))
 }
 
 export async function validatePackageJson(root) {
   const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'))
   if (typeof pkg.name !== 'string' || !pkg.name.trim()) throw new Error('package.json is missing name')
-  if (typeof pkg.version !== 'string' || !/^\d+\.\d+\.\d+/.test(pkg.version)) throw new Error('package.json version is invalid')
+  if (typeof pkg.version !== 'string' || !PACKAGE_VERSION.test(pkg.version)) {
+    throw new Error('package.json version must be x.y.z')
+  }
   if (pkg.scripts && Object.keys(pkg.scripts).length) throw new Error('Resource packages cannot contain npm scripts')
   if (pkg.dependencies || pkg.devDependencies || pkg.optionalDependencies) {
     throw new Error('Resource packages cannot depend on other packages')
@@ -55,27 +71,33 @@ export function readHarness(pkg) {
   return { parts: [], partOf: null }
 }
 
-export async function rejectUnsafeTree(root) {
+/** Applies the checks Pi-Harness runs while extracting a Market ZIP. Returns the packed file list. */
+export async function rejectUnsafeTree(root, theme = false) {
   const entries = await walk(root)
+  if (entries.length > MARKET_LIMITS.maxEntries) {
+    throw new Error(`Package has too many files: ${entries.length} (limit ${MARKET_LIMITS.maxEntries})`)
+  }
+  let unpacked = 0
   for (const relative of entries) {
     const full = path.join(root, relative)
     const stat = await lstat(full)
     if (stat.isSymbolicLink()) throw new Error(`Symlink is not allowed: ${relative}`)
-    if (!stat.isFile()) continue
+    if (!stat.isFile()) throw new Error(`Special file is not allowed: ${relative}`)
+    if (stat.size > MARKET_LIMITS.maxFileBytes) throw new Error(`File exceeds 32 MiB: ${relative}`)
+    unpacked += stat.size
+    if (unpacked > MARKET_LIMITS.maxUnpackedBytes) throw new Error('Package unpacks beyond 750 MiB')
     const base = path.basename(relative).toLowerCase()
-    const extension = path.extname(relative).toLowerCase()
-    if (BARE.has(base)) continue
-    if (!EXTENSIONS.has(extension)) throw new Error(`File type is not allowed: ${relative}`)
-    if (['.js', '.mjs', '.cjs', '.sh', '.html', '.svg', '.exe'].includes(extension)) {
-      throw new Error(`Executable or active content is not allowed: ${relative}`)
-    }
+    if (MARKET_BARE_FILES.has(base)) continue
+    const themeSvg = theme && relative.startsWith('assets/') && base.endsWith('.svg')
+    if (!MARKET_FILE_EXTENSIONS.has(path.extname(base)) && !themeSvg) throw new Error(`File type is not allowed: ${relative}`)
   }
+  return entries
 }
 
-async function walk(root, prefix = '') {
+export async function walk(root, prefix = '') {
   const found = []
   for (const entry of await readdir(path.join(root, prefix), { withFileTypes: true })) {
-    if (entry.name === '.preview' || entry.name === 'node_modules') continue
+    if (SKIPPED.has(entry.name)) continue
     const relative = prefix ? `${prefix}/${entry.name}` : entry.name
     if (entry.isDirectory()) found.push(...(await walk(root, relative)))
     else found.push(relative)

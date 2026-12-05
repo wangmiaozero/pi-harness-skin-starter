@@ -1,12 +1,15 @@
-import { lstat, readdir, readFile, stat } from 'node:fs/promises'
+import { lstat, readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { isJpeg, isPng, isWebp } from './media.mjs'
+import { readClipPack } from './protocol/clip-pack.mjs'
 import { marketEligible, readHarness, rejectUnsafeTree, validatePackageJson } from './protocol/package.mjs'
 import { frameFileName, validatePetPackManifest } from './protocol/pet.mjs'
 import { validateSkinManifest } from './protocol/skin.mjs'
+import { themeTargetsBuiltInStyle } from './protocol/styles.mjs'
 import { declaredThemeAssets, validateThemePackManifest } from './protocol/theme.mjs'
 
 const root = path.resolve(process.argv[2] ?? '.')
+const warnings = []
 const entries = await Promise.all([
   exists(path.join(root, 'theme-pack.json')),
   exists(path.join(root, 'pet-pack.json')),
@@ -21,17 +24,21 @@ if (harness.partOf) {
   await validatePartClips(root)
 } else {
   if (!entries.some(Boolean)) throw new Error('No theme-pack.json, pet-pack.json, or pi-harness-skin.json')
-  if (entries[0] || entries[1]) await rejectUnsafeTree(root)
+  if (entries[0] || entries[1]) await rejectUnsafeTree(root, entries[0] && !entries[1] && !entries[2])
   if (entries[0]) await validateTheme(root)
   if (entries[1]) await validatePet(root, harness.parts.length > 0)
   if (entries[2]) await validateSkin(root)
 }
-const eligible = pkg ? marketEligible(pkg.name) : false
+const eligible = pkg ? marketEligible(pkg) : false
+for (const warning of warnings) console.warn(`warning: ${warning}`)
 console.log(JSON.stringify({ root, marketEligible: eligible, packageName: pkg?.name ?? null }, null, 2))
 
 async function validateTheme(directory) {
   const manifest = validateThemePackManifest(JSON.parse(await readFile(path.join(directory, 'theme-pack.json'), 'utf8')))
   for (const file of declaredThemeAssets(manifest)) await assertInside(directory, file)
+  if (!themeTargetsBuiltInStyle(manifest)) {
+    warnings.push('No variant id or skinId is a built-in Pi-Harness style, so the app will not show this theme. See docs/THEME_PACK.md.')
+  }
 }
 
 async function validatePet(directory, allowMissingClipDirs) {
@@ -40,33 +47,21 @@ async function validatePet(directory, allowMissingClipDirs) {
     const preview = await assertInside(directory, manifest.preview)
     if (!isWebp(preview) && !isPng(preview) && !isJpeg(preview)) throw new Error('Pet preview is not a PNG, JPEG, or WebP')
   }
+  // Import validates every declared frame even for renderer "canvas"; only the bundled loader skips them.
   for (const clip of Object.values(manifest.clips)) {
     if (allowMissingClipDirs && !(await isDirectory(path.join(directory, clip.dir)))) continue
-    for (let index = 0; index < clip.frames; index += 1) {
-      const relative = path.posix.join(clip.dir, frameFileName(clip.dir, index))
-      const data = await assertInside(directory, relative)
-      if (!isWebp(data)) throw new Error(`Frame is not WebP: ${relative}`)
-    }
+    await assertFrames(directory, clip)
   }
 }
 
 async function validatePartClips(directory) {
-  const pack = JSON.parse(await readFile(path.join(directory, 'clip-pack.json'), 'utf8'))
-  if (pack?.formatVersion !== 1 || !pack.clips || typeof pack.clips !== 'object' || Array.isArray(pack.clips)) {
-    throw new Error('A part package must include clip-pack.json')
-  }
-  const clips = path.join(directory, 'clips')
-  const entries = await readdir(clips, { withFileTypes: true }).catch(() => [])
-  const clipDirs = entries.filter((entry) => entry.isDirectory())
-  const declared = Object.keys(pack.clips)
-  if (!declared.length || declared.length !== clipDirs.length) {
-    throw new Error('clip-pack.json must list every clip directory')
-  }
-  for (const [name, clip] of Object.entries(pack.clips)) {
-    if (!/^[\w][\w.-]*$/.test(name) || clip?.dir !== `clips/${name}`) {
-      throw new Error(`Invalid clip-pack entry: ${name}`)
-    }
-    const relative = path.posix.join('clips', name, frameFileName(name, 0))
+  const { clips } = await readClipPack(directory)
+  for (const clip of Object.values(clips)) await assertFrames(directory, clip)
+}
+
+async function assertFrames(directory, clip) {
+  for (let index = 0; index < clip.frames; index += 1) {
+    const relative = path.posix.join(clip.dir, frameFileName(clip.dir, index))
     const data = await assertInside(directory, relative)
     if (!isWebp(data)) throw new Error(`Frame is not WebP: ${relative}`)
   }
@@ -85,8 +80,8 @@ async function assertInside(directory, relative) {
   if (!resolved.startsWith(path.resolve(directory) + path.sep) && resolved !== path.resolve(directory)) {
     throw new Error(`Path escapes the package: ${relative}`)
   }
-  const info = await stat(resolved)
-  if (!info.isFile()) throw new Error(`Missing file: ${relative}`)
+  const info = await stat(resolved).catch(() => null)
+  if (!info?.isFile()) throw new Error(`Missing file: ${relative}`)
   return readFile(resolved)
 }
 

@@ -4,10 +4,14 @@
   "private": false,
   "description": "Example part package for @example/pet-split-pet.",
   "license": "MIT",
+  "author": {
+    "name": "wangmiao"
+  },
   "files": [
     "clip-pack.json",
     "clips",
     "LICENSE",
+    "NOTICE",
     "README.md"
   ],
   "piHarness": {

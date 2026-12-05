@@ -9,6 +9,7 @@
   "baseWidth": 64,
   "baseHeight": 64,
   "fps": 8,
+  "recommendedSize": 160,
   "preview": "preview.webp",
   "defaultAnimation": "idle",
   "agentStateMapping": {
@@ -22,7 +23,14 @@
       "dir": "clips/idle",
       "frames": 1,
       "loop": true,
-      "frameDurationsMs": [80]
+      "frameDurationsMs": [
+        80
+      ],
+      "labels": {
+        "en-US": "Idle",
+        "zh-CN": "待机"
+      },
+      "group": "state"
     }
   }
 }

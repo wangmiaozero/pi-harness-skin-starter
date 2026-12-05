@@ -11,7 +11,7 @@
   <a href="README.de-DE.md">Deutsch</a>
 </p>
 
-Dieses eigenständige Skin-Projekt kann von Codex oder Pi erzeugt und anschließend direkt in [Pi-Harness](https://github.com/wangmiaozero/pi-harness) importiert werden. Der Skin-Protocol-v1-Import bleibt erhalten. Theme- und Pet-npm-Pakete sowie die Migration stehen in [README.md](README.md).
+Dieses eigenständige Skin-Projekt kann von Codex oder Pi erzeugt und anschließend direkt in [Pi-Harness](https://github.com/wangmiaozero/pi-harness) importiert werden.
 
 ## Schnellstart
 
@@ -103,3 +103,32 @@ Alle Feldbeschränkungen finden Sie in `skin.schema.json`. Die `id` darf nur Kle
 - Ressourcenpfade müssen relativ sein und dürfen weder `..` noch absolute Pfade oder symbolische Links außerhalb des Projekts verwenden.
 - Externe CSS-, JavaScript-, SVG-, HTML- und Schriftdateien sowie Netzwerk-URLs werden nicht unterstützt.
 - Pi-Harness kopiert nur validierte Manifeste und Bitmap-Ressourcen; Code aus Designprojekten wird nicht ausgeführt.
+
+## Theme- und Pet-Pakete
+
+Skin Protocol v1 bleibt im Stammverzeichnis dieses Repositorys. `pi-harness-skin.json` und `skin.schema.json` werden weiterhin über **Einstellungen → Theme → Skin importieren** importiert. Theme Pack Protocol v1 kann nicht alle Farb-Tokens speichern, daher ersetzt ein Theme-Paket diesen Import nicht.
+
+Ein eigenständiges Paket erstellen:
+
+```bash
+node scripts/create-theme.mjs my-theme --out ../my-theme --style office
+node scripts/create-pet.mjs my-pet --out ../my-pet
+node scripts/migrate-skin.mjs . ../theme-my-custom-skin
+```
+
+Ein Theme-Paket kann nur das Aussehen eines integrierten Pi-Harness-Stils ändern. Neue Stile kommen nur mit Pi-Harness-Releases hinzu. Die Stil-IDs stehen in `docs/THEME_PACK.md`.
+
+`migrate-skin.mjs` liest den Skin und schreibt ein neues Verzeichnis. `pi-harness-skin.json` wird nicht verändert. Der erzeugte Paketname ist `@example/theme-<id>`. `--official` ändert den Namen in `@piharness/...`, listet das Paket aber nicht im Market. Offizielle Pakete werden über einen geprüften Pull Request an `wangmiaozero/pi-Harness-packages` aufgenommen und als ZIP-Dateien in GitHub Releases veröffentlicht. Market akzeptiert nur Namen, die vollständig `^@piharness/(theme|pet)-[a-z0-9][a-z0-9-]*$` entsprechen.
+
+Prüfen und packen:
+
+```bash
+node scripts/validate-pack.mjs ../my-theme
+node scripts/pack-check.mjs ../my-theme --write
+```
+
+Ein Market-ZIP verwendet die Version `x.y.z`, enthält höchstens 40.000 Dateien, keine Datei über 32 MiB und nur `.webp`-, `.png`-, `.jpg`-, `.jpeg`-, `.mp4`-, `.mp3`-, `.json`-, `.md`- und `.txt`-Dateien sowie `LICENSE`, `NOTICE` und `README.md`. Siehe `docs/PUBLISHING.md`.
+
+Vorlagen liegen in `templates/theme` und `templates/pet`, Skills in `skills/`. Befehle und die Token-Einschränkung sind in `docs/DEVELOPMENT.md` und `docs/MIGRATION.md` beschrieben.
+
+Ein Paket ohne `piHarness.partOf` ist ein Hauptpaket. Ein Teilpaket setzt dieses Feld auf den Namen des Hauptpakets, enthält `clip-pack.json` und kann einzeln installiert werden. Das Beispiel ist `examples/split-pet` und `examples/split-pet-part`; die Regeln stehen in `docs/PET_PACK.md`.

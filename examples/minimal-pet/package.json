@@ -4,11 +4,15 @@
   "private": false,
   "description": "Pi-Harness pet pack minimal-pet",
   "license": "MIT",
+  "author": {
+    "name": "wangmiao"
+  },
   "files": [
     "pet-pack.json",
     "preview.webp",
     "clips",
     "LICENSE",
+    "NOTICE",
     "README.md"
   ],
   "piHarness": {

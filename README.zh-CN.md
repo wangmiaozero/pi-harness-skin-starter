@@ -108,15 +108,27 @@ assets/
 
 仓库根目录继续使用 Skin Protocol v1。`pi-harness-skin.json` 和 `skin.schema.json` 仍通过「设置 → 主题 → 导入皮肤」导入。Theme Pack Protocol v1 不能保存完整颜色令牌，因此主题包不能替代这次导入。
 
+创建独立的资源包：
+
 ```bash
-node scripts/create-theme.mjs my-theme --out ../my-theme
+node scripts/create-theme.mjs my-theme --out ../my-theme --style office
 node scripts/create-pet.mjs my-pet --out ../my-pet
 node scripts/migrate-skin.mjs . ../theme-my-custom-skin
 ```
 
-`migrate-skin.mjs` 只读取皮肤并写出新目录，不修改 `pi-harness-skin.json`。默认包名是 `@example/theme-<id>`。`--official` 只会把包名改成 `@piharness/...`，不会把它放进官方市场。官方资源要向 `wangmiaozero/pi-Harness-packages` 提交审核过的 pull request。Market 只接受完整匹配 `^@piharness/(theme|pet)-[a-z0-9][a-z0-9-]*$` 的包名。
+主题包只能替换 Pi-Harness 内置风格的外观。新风格只会随 Pi-Harness 版本发布加入。可用的风格 id 见 `docs/THEME_PACK.md`。
+
+`migrate-skin.mjs` 只读取皮肤并写出新目录，不修改 `pi-harness-skin.json`。默认包名是 `@example/theme-<id>`。`--official` 只会把包名改成 `@piharness/...`，不会把它放进官方市场。官方资源要向 `wangmiaozero/pi-Harness-packages` 提交审核过的 pull request，并以 GitHub Release 的 ZIP 文件发布。Market 只接受完整匹配 `^@piharness/(theme|pet)-[a-z0-9][a-z0-9-]*$` 的包名。
+
+校验并打包：
+
+```bash
+node scripts/validate-pack.mjs ../my-theme
+node scripts/pack-check.mjs ../my-theme --write
+```
+
+Market ZIP 的版本号必须是 `x.y.z`，最多 40,000 个文件，单个文件不超过 32 MiB，只能包含 `.webp`、`.png`、`.jpg`、`.jpeg`、`.mp4`、`.mp3`、`.json`、`.md`、`.txt` 文件以及 `LICENSE`、`NOTICE`、`README.md`。详见 `docs/PUBLISHING.md`。
 
 模板在 `templates/theme` 和 `templates/pet`，Skills 在 `skills/`。命令和令牌限制见 `docs/DEVELOPMENT.md`、`docs/MIGRATION.md`。
 
-没有 `piHarness.partOf` 的包是主包。子包把这个字段设成主包名，带 `clip-pack.json`，可以单独安装。示例是 `examples/split-pet` 和 `examples/split-pet-part`。
-
+没有 `piHarness.partOf` 的包是主包。子包把这个字段设成主包名，带 `clip-pack.json`，可以单独安装。示例是 `examples/split-pet` 和 `examples/split-pet-part`，规则见 `docs/PET_PACK.md`。

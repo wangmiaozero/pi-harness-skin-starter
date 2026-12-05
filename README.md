@@ -106,19 +106,29 @@ See `skin.schema.json` for the complete field constraints. The `id` may contain 
 
 ## Theme and pet packs
 
-Skin Protocol v1 stays at this repository root. `pi-harness-skin.json` and `skin.schema.json` are still imported from **Settings → Theme → Import Skin**. Theme Pack Protocol v1 cannot store the full color-token map, so a theme package does not replace that import.
+Skin Protocol v1 stays at this repository root. `pi-harness-skin.json` and `skin.schema.json` are still imported from **Settings → Theme → Import Skin**. Theme Pack Protocol v1 cannot store the full color-token map, so a theme pack does not replace that import.
 
-Create an independent package:
+Create an independent pack:
 
 ```bash
-node scripts/create-theme.mjs my-theme --out ../my-theme
+node scripts/create-theme.mjs my-theme --out ../my-theme --style office
 node scripts/create-pet.mjs my-pet --out ../my-pet
 node scripts/migrate-skin.mjs . ../theme-my-custom-skin
 ```
 
-`migrate-skin.mjs` reads the skin and writes a new directory. It does not change `pi-harness-skin.json`. The generated package name is `@example/theme-<id>`. `--official` changes the name to `@piharness/...` and does not list the pack. Official packs are added by a reviewed pull request to `wangmiaozero/pi-Harness-packages`. Market accepts only `^@piharness/(theme|pet)-[a-z0-9][a-z0-9-]*$`.
+A theme pack can only restyle a built-in Pi-Harness style. New styles are added only by Pi-Harness releases. The style ids are listed in `docs/THEME_PACK.md`.
+
+`migrate-skin.mjs` reads the skin and writes a new directory. It does not change `pi-harness-skin.json`. The generated package name is `@example/theme-<id>`. `--official` changes the name to `@piharness/...` and does not list the pack. Official packs are added by a reviewed pull request to `wangmiaozero/pi-Harness-packages` and are published as GitHub Release ZIP files. Market accepts only `^@piharness/(theme|pet)-[a-z0-9][a-z0-9-]*$`.
+
+Validate and pack:
+
+```bash
+node scripts/validate-pack.mjs ../my-theme
+node scripts/pack-check.mjs ../my-theme --write
+```
+
+A Market ZIP uses version `x.y.z`, holds at most 40,000 files, has no file above 32 MiB, and contains only `.webp`, `.png`, `.jpg`, `.jpeg`, `.mp4`, `.mp3`, `.json`, `.md`, and `.txt` files plus `LICENSE`, `NOTICE`, and `README.md`. See `docs/PUBLISHING.md`.
 
 Templates live in `templates/theme` and `templates/pet`. Skills live in `skills/`. Commands and the token limitation are documented in `docs/DEVELOPMENT.md` and `docs/MIGRATION.md`.
 
-A package without `piHarness.partOf` is a main package. A part package sets that field to the main package name, ships `clip-pack.json`, and can be installed on its own. The example is `examples/split-pet` and `examples/split-pet-part`.
-
+A package without `piHarness.partOf` is a main package. A part package sets that field to the main package name, ships `clip-pack.json`, and can be installed on its own. The example is `examples/split-pet` and `examples/split-pet-part`. The rules are in `docs/PET_PACK.md`.

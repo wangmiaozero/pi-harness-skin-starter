@@ -11,7 +11,7 @@
   <a href="README.de-DE.md">Deutsch</a>
 </p>
 
-這是一個可交給 Codex 或 Pi 直接生成，完成後可匯入 [Pi-Harness](https://github.com/wangmiaozero/pi-harness) 的獨立皮膚專案。Skin Protocol v1 的導入方式保持不變。獨立的 Theme / Pet npm 包與遷移命令見 [README.md](README.md)。
+這是一個可交給 Codex 或 Pi 直接生成，完成後可匯入 [Pi-Harness](https://github.com/wangmiaozero/pi-harness) 的獨立皮膚專案。
 
 ## 快速開始
 
@@ -103,3 +103,32 @@ assets/
 - 資源路徑必須是相對路徑，不得包含 `..`、使用絕對路徑或透過符號連結指向專案外部。
 - 不支援外部 CSS、JavaScript、SVG、HTML、字型和網路 URL。
 - Pi-Harness 只會複製通過驗證的清單與點陣圖，不會執行皮膚專案中的程式碼。
+
+## 主題包與桌寵包
+
+儲存庫根目錄繼續使用 Skin Protocol v1。`pi-harness-skin.json` 和 `skin.schema.json` 仍透過「設定 → 主題 → 匯入皮膚」匯入。Theme Pack Protocol v1 無法儲存完整的色彩權杖，因此主題包不能取代這項匯入。
+
+建立獨立的資源包：
+
+```bash
+node scripts/create-theme.mjs my-theme --out ../my-theme --style office
+node scripts/create-pet.mjs my-pet --out ../my-pet
+node scripts/migrate-skin.mjs . ../theme-my-custom-skin
+```
+
+主題包只能替換 Pi-Harness 內建風格的外觀。新風格只會隨 Pi-Harness 版本發布加入。可用的風格 id 見 `docs/THEME_PACK.md`。
+
+`migrate-skin.mjs` 只讀取皮膚並寫出新目錄，不會修改 `pi-harness-skin.json`。預設套件名稱是 `@example/theme-<id>`。`--official` 只會把名稱改成 `@piharness/...`，不會讓它上架官方市場。官方資源需向 `wangmiaozero/pi-Harness-packages` 提交經過審核的 pull request，並以 GitHub Release 的 ZIP 檔案發布。Market 只接受完整符合 `^@piharness/(theme|pet)-[a-z0-9][a-z0-9-]*$` 的套件名稱。
+
+驗證並打包：
+
+```bash
+node scripts/validate-pack.mjs ../my-theme
+node scripts/pack-check.mjs ../my-theme --write
+```
+
+Market ZIP 的版本號必須是 `x.y.z`，最多 40,000 個檔案，單一檔案不超過 32 MiB，只能包含 `.webp`、`.png`、`.jpg`、`.jpeg`、`.mp4`、`.mp3`、`.json`、`.md`、`.txt` 檔案以及 `LICENSE`、`NOTICE`、`README.md`。詳見 `docs/PUBLISHING.md`。
+
+範本位於 `templates/theme` 和 `templates/pet`，Skills 位於 `skills/`。命令與權杖限制見 `docs/DEVELOPMENT.md`、`docs/MIGRATION.md`。
+
+沒有 `piHarness.partOf` 的套件是主套件。子套件把這個欄位設為主套件名稱，附帶 `clip-pack.json`，可以單獨安裝。範例是 `examples/split-pet` 和 `examples/split-pet-part`，規則見 `docs/PET_PACK.md`。

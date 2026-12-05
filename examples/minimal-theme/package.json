@@ -4,11 +4,15 @@
   "private": false,
   "description": "Pi-Harness theme pack minimal-theme",
   "license": "MIT",
+  "author": {
+    "name": "wangmiao"
+  },
   "files": [
     "theme-pack.json",
     "preview.webp",
     "assets",
     "LICENSE",
+    "NOTICE",
     "README.md"
   ],
   "piHarness": {

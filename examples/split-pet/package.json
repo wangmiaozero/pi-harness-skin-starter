@@ -4,11 +4,15 @@
   "private": false,
   "description": "Example main pet package. The wave action is a separate package.",
   "license": "MIT",
+  "author": {
+    "name": "wangmiao"
+  },
   "files": [
     "pet-pack.json",
     "preview.webp",
     "clips",
     "LICENSE",
+    "NOTICE",
     "README.md"
   ],
   "piHarness": {
